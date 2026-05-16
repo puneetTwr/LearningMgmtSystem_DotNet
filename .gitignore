@@ -1,0 +1,30 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio IDE files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+packages/
+
+# Rider IDE
+.idea/
+
+# VS Code
+.vscode/
+
+# User secrets (never commit these)
+secrets.json
+appsettings.Local.json
+
+# OS files
+.DS_Store
+Thumbs.db
