@@ -1,74 +1,59 @@
 namespace LMS.Api.Services;
 
+using LMS.Api.Database;
 using LMS.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
-public class CourseService
+public class CourseService(ApplicationDbContext db)
 {
-    private readonly List<Course> _courses =
-    [
-        new Course(1, "React Fundamentals", "John"),
-        new Course(2, ".NET Backend Basics", "Sarah"),
-    ];
-
-    public List<Course> GetCourses(string? search)
+    public async Task<List<Course>> GetCourses(string? search)
     {
         if (string.IsNullOrWhiteSpace(search))
-        {
-            return _courses;
-        }
+            return await db.Courses.ToListAsync();
 
-        return _courses
-            .Where(c => c.Title.Contains(search, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        return await db.Courses.Where(c => c.Title.Contains(search)).ToListAsync();
     }
 
-    public Course? GetCourseById(int id)
+    public async Task<Course?> GetCourseById(int id)
     {
-        return _courses.FirstOrDefault(c => c.Id == id);
+        return await db.Courses.FindAsync(id);
     }
 
-    public Course CreateCourse(CreateCourseRequest request)
+    public async Task<Course> CreateCourse(CreateCourseRequest request)
     {
-        var course = new Course(_courses.Count + 1, request.Title, request.Instructor);
-
-        _courses.Add(course);
-
+        var course = new Course(0, request.Title, request.Instructor);
+        db.Courses.Add(course);
+        await db.SaveChangesAsync();
         return course;
     }
 
-    public Course? UpdateCourse(int id, CreateCourseRequest request)
+    public async Task<List<Course>> CreateCourses(List<CreateCourseRequest> requests)
     {
-        var existingCourse = _courses.FirstOrDefault(c => c.Id == id);
-
-        if (existingCourse is null)
-        {
-            return null;
-        }
-
-        var updatedCourse = existingCourse with
-        {
-            Title = request.Title,
-            Instructor = request.Instructor,
-        };
-
-        var index = _courses.IndexOf(existingCourse);
-
-        _courses[index] = updatedCourse;
-
-        return updatedCourse;
+        var courses = requests.Select(r => new Course(0, r.Title, r.Instructor)).ToList();
+        db.Courses.AddRange(courses);
+        await db.SaveChangesAsync();
+        return courses;
     }
 
-    public bool DeleteCourse(int id)
+    public async Task<Course?> UpdateCourse(int id, CreateCourseRequest request)
     {
-        var course = _courses.FirstOrDefault(c => c.Id == id);
+        var rows = await db
+            .Courses.Where(c => c.Id == id)
+            .ExecuteUpdateAsync(s =>
+                s.SetProperty(c => c.Title, request.Title)
+                    .SetProperty(c => c.Instructor, request.Instructor)
+            );
 
-        if (course is null)
-        {
-            return false;
-        }
+        if (rows == 0)
+            return null;
 
-        _courses.Remove(course);
+        return await db.Courses.FindAsync(id);
+    }
 
-        return true;
+    public async Task<bool> DeleteCourse(int id)
+    {
+        var rows = await db.Courses.Where(c => c.Id == id).ExecuteDeleteAsync();
+
+        return rows > 0;
     }
 }

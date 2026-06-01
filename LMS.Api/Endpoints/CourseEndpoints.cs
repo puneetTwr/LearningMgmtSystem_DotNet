@@ -9,26 +9,35 @@ public static class CourseEndpoints
     {
         app.MapGet(
             "/courses",
-            (string? search, CourseService courseService) =>
+            async (string? search, CourseService courseService) =>
             {
-                return courseService.GetCourses(search);
+                return await courseService.GetCourses(search);
             }
         );
 
         app.MapPost(
             "/courses",
-            (CreateCourseRequest request, CourseService courseService) =>
+            async (CreateCourseRequest request, CourseService courseService) =>
             {
-                var newCourse = courseService.CreateCourse(request);
+                var newCourse = await courseService.CreateCourse(request);
                 return Results.Created($"/courses/{newCourse.Id}", newCourse);
+            }
+        );
+
+        app.MapPost(
+            "/courses/bulk",
+            async (List<CreateCourseRequest> requests, CourseService courseService) =>
+            {
+                var newCourses = await courseService.CreateCourses(requests);
+                return Results.Created("/courses", newCourses);
             }
         );
 
         app.MapGet(
             "/courses/{id}",
-            (int id, CourseService courseService) =>
+            async (int id, CourseService courseService) =>
             {
-                var course = courseService.GetCourseById(id);
+                var course = await courseService.GetCourseById(id);
                 if (course is null)
                 {
                     return Results.NotFound(new { Message = "Course not found" });
@@ -39,9 +48,9 @@ public static class CourseEndpoints
 
         app.MapPut(
             "/courses/{id}",
-            (int id, CreateCourseRequest request, CourseService courseService) =>
+            async (int id, CreateCourseRequest request, CourseService courseService) =>
             {
-                var updatedCourse = courseService.UpdateCourse(id, request);
+                var updatedCourse = await courseService.UpdateCourse(id, request);
 
                 if (updatedCourse is null)
                 {
@@ -54,9 +63,9 @@ public static class CourseEndpoints
 
         app.MapDelete(
             "/courses/{id}",
-            (int id, CourseService courseService) =>
+            async (int id, CourseService courseService) =>
             {
-                var deleted = courseService.DeleteCourse(id);
+                var deleted = await courseService.DeleteCourse(id);
 
                 if (!deleted)
                 {
